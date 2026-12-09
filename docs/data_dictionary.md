@@ -14,7 +14,7 @@ Contents:
 1. Conventions (time model, calendar, cities and weights, naming, types, sensitivity classes)
 2. Sources: S1 IESO, S2 Open-Meteo, S3 Azure SQL, S4 simulator and the Eventhouse table
 3. Bronze tables
-4. Silver tables, including `silver_dq_results` and its 17 checks
+4. Silver tables, including `silver_dq_results` and its 17 checks (21 rows per run in Fabric: the same 17 plus 4 on the Previous Runs weather)
 5. Gold dimensions
 6. Gold facts and analytical tables
 7. Forecast tables (`gold_forecast`, `gold_forecast_eval`)
@@ -503,7 +503,7 @@ Customers without PII: the five PII columns and the raw `customer_id` never reac
 
 ### `silver_dq_results`
 
-One row per check per run (17 checks). Written before the quality gate decides, so a failed run
+One row per check per run: 17 checks, or 21 rows per run in Fabric (the same 17 plus 4 on the Previous Runs weather). Written before the quality gate decides, so a failed run
 leaves its evidence. A rerun for the same `run_date` replaces that date's rows.
 
 | Column | Type | Unit | Description | Sensitivity | Lineage |
@@ -519,7 +519,7 @@ leaves its evidence. A rerun for the same `run_date` replaces that date's rows.
 | `expected` | string | | Expected value, in words | Internal | `quality.py` |
 | `details` | string | | Extra context (first offending hours, percentages, column names) | Internal | `quality.py` |
 
-The 17 checks (`src/gridpulse/medallion/quality.py`):
+The 17 checks (21 rows per run in Fabric: the same 17 plus 4 on the Previous Runs weather), defined in `src/gridpulse/medallion/quality.py`:
 
 | # | table_name | check_name | What `observed` counts | Status rule |
 |---|---|---|---|---|

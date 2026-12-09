@@ -8,16 +8,15 @@ A grid operations team needs to know when and why demand peaks (years of hourly 
 with weather), how good tomorrow's forecast is, and which sites are consuming abnormally right
 now. GridPulse puts the three in one governed platform:
 
-- **Batch**: a Data Factory pipeline lands IESO hourly demand (CSV), Open-Meteo weather (JSON
-  API) and reference data from Azure SQL in a Fabric Lakehouse; Spark notebooks build bronze,
-  silver and gold Delta tables with data-quality checks; Power BI reads gold in Direct Lake mode.
-- **Real time**: a meter simulator streams JSON readings to an Eventstream, an Eventhouse stores
-  them, KQL queries compute 5-minute windows and flag abnormal sites, an Activator rule sends mail.
-- **Forecast**: a LightGBM day-ahead model tracked in MLflow writes its predictions back to gold.
-- **Governance**: three personas with least privilege, secrets only in Key Vault, PII pseudonymised
-  before silver, Azure Policy on regions and tags, a budget alert.
+- **Deployed and run in Fabric:** Data Factory pipeline -> bronze/silver/gold Delta tables, 21 data
+  quality checks per run; backfill in 63.5 min, same-date reruns give identical row counts.
+- **Forecast:** LightGBM day-ahead model tracked in MLflow; cloud holdout 2026 MAPE 2.815 % vs
+  6.724 % for a seasonal-naive baseline (7,819 hours).
+- **Governed:** secrets only in Key Vault, Azure Policy tag deny tested live, 3 least-privilege
+  roles, customer PII pseudonymised before silver. Real-time KQL path and Power BI report are
+  designed (specs in the repo) but not built yet.
 
-![Architecture](docs/architecture.png)
+![Architecture](docs/architecture.svg)
 
 ## Status (2026-11-23)
 
@@ -27,7 +26,7 @@ now. GridPulse puts the three in one governed platform:
 | Fabric workspace `ws_gridpulse` | Created with `deploy_fabric.ps1` on an FTL4 trial capacity that belongs to a classmate outside the team: Lakehouse, environment, 5 notebooks, 2 pipelines, connections, Eventhouse, empty Eventstream |
 | Batch pipelines and Spark notebooks | Run in Fabric: `pl_backfill` once (63.5 min), `pl_daily_ingest` twice for the same date with identical row counts ([idempotency](docs/evidence/idempotency.md), [runs](docs/evidence/fabric_batch.md)). Data quality: 21 checks, 18 PASS, 3 WARN, 0 FAIL |
 | Daily schedule | 13:15 UTC, from 2026-11-24 to 2026-12-17. First scheduled run on 2026-11-24 completed (`docs/evidence/idempotency.md`, section 5) |
-| Forecast model | Cloud run (data to 2026-11-22): holdout 2026 MAPE 2.815 % vs 6.724 % for the seasonal naive, monthly backtest 2.546 % vs 6.895 %. Local run (data to 2026-11-06): 2.90 % vs 6.84 % and 2.56 % vs 6.95 % ([local details](docs/evidence/model_metrics.md)). 48 live rows so far (EST days 2026-11-24 and 2026-11-25), not yet scored |
+| Forecast model | Cloud run (data to 2026-11-22): holdout 2026 MAPE 2.815 % vs 6.724 % for the seasonal naive, monthly backtest 2.546 % vs 6.895 %. Local run (data to 2026-11-06): 2.90 % vs 6.84 % and 2.56 % vs 6.95 % ([local details](docs/evidence/model_metrics.md)). Daily schedule 2026-11-24 to 2026-12-17; first scheduled run verified, 48 live rows on 2026-11-24 (`docs/evidence/idempotency.md`) |
 | Roles | RG: Hamza Contributor + Resource Policy Contributor + Key Vault Secrets Officer, Omar Reader, Nacir Owner (subscription) + Key Vault Secrets Officer. Workspace: Hamza Admin, Nacir Member, Omar Viewer ([evidence](docs/evidence/rbac.md)). No SQL Entra admin yet |
 | Real time (simulator, Eventstream, KQL) | Not verified: Eventhouse table exists with 0 rows; the Eventstream has no source or destination; no event sent, no KQL run on stream data |
 | Power BI | Not built: specification and DAX measures only |
