@@ -44,7 +44,7 @@
   <text x="235" y="94" class="h">Data Factory</text>
   <text x="235" y="113" class="s">pl_daily_ingest, 13:15 UTC</text>
   <text x="235" y="128" class="s">pl_backfill: 63.5 min</text>
-  <text x="235" y="143" class="s">reruns give identical rows</text>
+  <text x="235" y="143" class="s">reruns: same row counts</text>
 
   <rect x="430" y="74" width="180" height="92" rx="6" class="ok"/>
   <text x="440" y="94" class="h">Bronze (Delta)</text>
