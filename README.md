@@ -1,7 +1,7 @@
 # GridPulse
 
 Weather-aware electricity demand analytics for Ontario on Azure and Microsoft Fabric.
-UIR group project, *Design of Cloud Data-Driven Applications* (Pr. Ibrahim Rahhal, 2026/2027).
+UIR group project, *Design of Cloud Data-Driven Applications* (2026/2027).
 Team: Hamza ZIOUINE, Mohamed NACIR, Omar MOUNABBIH.
 
 [![ci](https://github.com/hamzaziouine/gridpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/hamzaziouine/gridpulse/actions/workflows/ci.yml)
