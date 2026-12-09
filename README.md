@@ -4,6 +4,9 @@ Weather-aware electricity demand analytics for Ontario on Azure and Microsoft Fa
 UIR group project, *Design of Cloud Data-Driven Applications* (Pr. Ibrahim Rahhal, 2026/2027).
 Team: Hamza ZIOUINE, Mohamed NACIR, Omar MOUNABBIH.
 
+[![ci](https://github.com/hamzaziouine/gridpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/hamzaziouine/gridpulse/actions/workflows/ci.yml)
+![Microsoft Fabric](https://img.shields.io/badge/Microsoft%20Fabric-Lakehouse-0078D4) ![PySpark](https://img.shields.io/badge/PySpark-3.5-orange) ![Python 3.11](https://img.shields.io/badge/python-3.11-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
+
 A grid operations team needs to know when and why demand peaks (years of hourly demand joined
 with weather), how good tomorrow's forecast is, and which sites are consuming abnormally right
 now. GridPulse puts the three in one governed platform:
@@ -16,7 +19,9 @@ now. GridPulse puts the three in one governed platform:
   roles, customer PII pseudonymised before silver. Real-time KQL path and Power BI report are
   designed (specs in the repo) but not built yet.
 
-![Architecture](docs/architecture.svg)
+![GridPulse overview: deployed batch path, designed real-time path, governance](docs/architecture-overview.svg)
+
+Solid boxes are deployed and evidenced in [`docs/evidence/`](docs/evidence/); dashed boxes are designed only.
 
 ## Status (2026-11-23)
 
@@ -32,6 +37,10 @@ now. GridPulse puts the three in one governed platform:
 | Power BI | Not built: specification and DAX measures only |
 
 Still needs a person in the browser ([docs/MANUAL_STEPS.md](docs/MANUAL_STEPS.md)): Eventstream source and destination, the Outlook connection for the failure mail, the semantic model and report, the Real-Time Dashboard, the Activator rule, and the Viewer PII check.
+
+## Detailed architecture
+
+![GridPulse detailed architecture](docs/architecture.svg)
 
 ## Repository map
 

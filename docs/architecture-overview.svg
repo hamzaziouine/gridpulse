@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 420" width="1240" height="420">
+  <title>GridPulse overview: what is deployed and what is designed only</title>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #111827; }
+    .title { font-size: 18px; font-weight: 700; }
+    .lane { font-size: 13px; font-weight: 700; }
+    .h { font-size: 12.5px; font-weight: 700; }
+    .s { font-size: 10.5px; }
+    .g { fill: #6b7280; }
+    .ok { fill: #dcfce7; stroke: #15803d; stroke-width: 1.4; }
+    .plan { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.4; stroke-dasharray: 6 4; }
+    .gov { fill: #ede9fe; stroke: #6d28d9; stroke-width: 1.4; }
+    .flow { stroke: #374151; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    .flowp { stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; marker-end: url(#ap); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1240" height="420" fill="#ffffff"/>
+  <text x="20" y="30" class="title">GridPulse on Azure and Microsoft Fabric</text>
+
+  <!-- Legend -->
+  <rect x="760" y="16" width="34" height="18" rx="3" class="ok"/>
+  <text x="802" y="30" class="s">deployed and run (docs/evidence/)</text>
+  <rect x="1000" y="16" width="34" height="18" rx="3" class="plan"/>
+  <text x="1042" y="30" class="s">designed only, not built</text>
+
+  <!-- Lane 1: batch -->
+  <text x="20" y="64" class="lane" style="fill:#15803d">Batch (deployed, runs daily)</text>
+
+  <rect x="20" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="30" y="94" class="h">Sources</text>
+  <text x="30" y="113" class="s">IESO hourly demand (CSV)</text>
+  <text x="30" y="128" class="s">Open-Meteo weather (API)</text>
+  <text x="30" y="143" class="s">Azure SQL reference data</text>
+
+  <rect x="225" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="235" y="94" class="h">Data Factory</text>
+  <text x="235" y="113" class="s">pl_daily_ingest, 13:15 UTC</text>
+  <text x="235" y="128" class="s">pl_backfill: 63.5 min</text>
+  <text x="235" y="143" class="s">reruns: identical row counts</text>
+
+  <rect x="430" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="440" y="94" class="h">Bronze (Delta)</text>
+  <text x="440" y="113" class="s">raw tables, Spark notebook</text>
+  <text x="440" y="128" class="s">nb_bronze</text>
+
+  <rect x="635" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="645" y="94" class="h">Silver (Delta)</text>
+  <text x="645" y="113" class="s">21 data quality checks per run</text>
+  <text x="645" y="128" class="s">customer PII: salted hash</text>
+  <text x="645" y="143" class="s">a FAIL stops the overwrite</text>
+
+  <rect x="840" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="850" y="94" class="h">Gold (Delta)</text>
+  <text x="850" y="113" class="s">star schema: facts and</text>
+  <text x="850" y="128" class="s">gold_dim_* dimensions</text>
+
+  <rect x="1045" y="74" width="180" height="92" rx="6" class="ok"/>
+  <text x="1055" y="94" class="h">Day-ahead forecast</text>
+  <text x="1055" y="113" class="s">LightGBM, tracked in MLflow</text>
+  <text x="1055" y="128" class="s">writes gold_forecast</text>
+  <text x="1055" y="143" class="s">holdout MAPE 2.815 %</text>
+
+  <line x1="200" y1="120" x2="223" y2="120" class="flow"/>
+  <line x1="405" y1="120" x2="428" y2="120" class="flow"/>
+  <line x1="610" y1="120" x2="633" y2="120" class="flow"/>
+  <line x1="815" y1="120" x2="838" y2="120" class="flow"/>
+  <line x1="1020" y1="120" x2="1043" y2="120" class="flow"/>
+
+  <!-- Lane 2: real time and reporting -->
+  <text x="20" y="208" class="lane g">Real time and reporting (designed: Eventhouse table and empty Eventstream exist, no stream yet)</text>
+
+  <rect x="20" y="218" width="180" height="80" rx="6" class="plan"/>
+  <text x="30" y="238" class="h g">Meter simulator</text>
+  <text x="30" y="257" class="s g">JSON readings</text>
+  <text x="30" y="272" class="s g">realtime/simulator.py</text>
+
+  <rect x="250" y="218" width="180" height="80" rx="6" class="plan"/>
+  <text x="260" y="238" class="h g">Eventstream</text>
+  <text x="260" y="257" class="s g">created, no source or</text>
+  <text x="260" y="272" class="s g">destination yet</text>
+
+  <rect x="480" y="218" width="180" height="80" rx="6" class="plan"/>
+  <text x="490" y="238" class="h g">Eventhouse + KQL</text>
+  <text x="490" y="257" class="s g">5-minute windows,</text>
+  <text x="490" y="272" class="s g">abnormal sites; 0 rows</text>
+
+  <rect x="710" y="218" width="180" height="80" rx="6" class="plan"/>
+  <text x="720" y="238" class="h g">Activator</text>
+  <text x="720" y="257" class="s g">mail rule on abnormal</text>
+  <text x="720" y="272" class="s g">consumption</text>
+
+  <rect x="940" y="218" width="180" height="80" rx="6" class="plan"/>
+  <text x="950" y="238" class="h g">Power BI report</text>
+  <text x="950" y="257" class="s g">Direct Lake on gold</text>
+  <text x="950" y="272" class="s g">spec and DAX measures only</text>
+
+  <line x1="200" y1="258" x2="248" y2="258" class="flowp"/>
+  <line x1="430" y1="258" x2="478" y2="258" class="flowp"/>
+  <line x1="660" y1="258" x2="708" y2="258" class="flowp"/>
+  <line x1="1000" y1="166" x2="1000" y2="216" class="flowp"/>
+
+  <!-- Lane 3: governance -->
+  <text x="20" y="340" class="lane" style="fill:#6d28d9">Governance (deployed)</text>
+  <rect x="20" y="350" width="1205" height="52" rx="6" class="gov"/>
+  <text x="34" y="372" class="h">Key Vault</text>
+  <text x="34" y="390" class="s">2 secrets; nb_silver reads the hash salt</text>
+  <text x="300" y="372" class="h">Azure Policy</text>
+  <text x="300" y="390" class="s">tag deny, denial tested live</text>
+  <text x="560" y="372" class="h">3 least-privilege roles</text>
+  <text x="560" y="390" class="s">Azure RBAC on the RG, Fabric workspace roles</text>
+  <text x="900" y="372" class="h">Budget alert</text>
+  <text x="900" y="390" class="s">on the resource group</text>
+</svg>
