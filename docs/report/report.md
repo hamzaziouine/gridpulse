@@ -264,7 +264,9 @@ Definition: `fabric/pl_daily_ingest.DataPipeline/pipeline-content.json`, generat
 
 Schedule: daily at 13:15 UTC (08:15 EST; IESO posts the previous day at about 07:30 EST). `pl_backfill` (11 activities) copies every IESO year, every Open-Meteo Historical Forecast month since 2019 and every Previous Runs month since 2024-01, runs bronze with `full_refresh = true`, then silver, gold and `nb_forecast` (with `train_weather = matched`).
 
-Status (cloud, 2026-11-23 and 2026-11-24): both pipelines deployed by `deploy_fabric.ps1`. `pl_backfill` ran once in 63.5 min (copies 28.5 min, set by the 95 sequential Open-Meteo months); `pl_daily_ingest` ran twice by hand for `run_date` 2026-11-23, about 24 and 25 min, with identical row counts in all 30 tables (`docs/evidence/idempotency.md`). Activity durations are in `docs/evidence/fabric_batch.md`. The deployed pipelines have no `mail_failure` activity yet, because `con_outlook_alerts` (browser step) does not exist. The schedule fired for the first time on 2026-11-24 at 13:15 UTC and that run completed (`docs/evidence/idempotency.md`, section 5). `[TODO after T3.3: screenshot of a green run in the Monitor hub]`
+Status (cloud, 2026-11-23 and 2026-11-24): both pipelines deployed by `deploy_fabric.ps1`. `pl_backfill` ran once in 63.5 min (copies 28.5 min, set by the 95 sequential Open-Meteo months); `pl_daily_ingest` ran twice by hand for `run_date` 2026-11-23, about 24 and 25 min, with identical row counts in all 30 tables (`docs/evidence/idempotency.md`). Activity durations are in `docs/evidence/fabric_batch.md`. The deployed pipelines have no `mail_failure` activity yet, because `con_outlook_alerts` (browser step) does not exist. The schedule fired for the first time on 2026-11-24 at 13:15 UTC and that run completed (`docs/evidence/idempotency.md`, section 5). From 2026-11-24 to 2026-12-10 the schedule fired 17 times: 15 runs succeeded and 2 failed, both in `nb_predict` (`docs/evidence/fabric_runs.md`). On 2026-12-11 `nb_predict` in `pl_daily_ingest` was given 2 retries, 120 s apart; no scheduled run with this setting has been observed yet.
+
+![Daily pipeline runs, 2026-12-03 to 2026-12-10](../evidence/screenshots/fabric_pipeline_runs_dec.png)
 
 ### 5.2 Code organisation
 
@@ -332,7 +334,9 @@ Row counts of the local run (2026-11-22, Previous Runs tables from the rerun of 
 
 Local run times on a laptop (local Spark 3.5, 2 cores): `nb_bronze` 9 s, `nb_silver` 26 s, `nb_gold` 15 s on 2026-11-22; with the Previous Runs tables (2026-11-23) 11 s, 29 s and 11 s. Cloud activity durations on the trial capacity, Spark session start included: backfill `nb_bronze` 258 s, `nb_silver` 368 s, `nb_gold` 338 s, `nb_forecast` 1,121 s; daily run 2 `nb_bronze` 286 s, `nb_silver` 489 s, `nb_gold` 338 s, `nb_predict` 263 s (`docs/evidence/fabric_batch.md`).
 
-`[TODO after T4.2: screenshot of the Lakehouse table list, nb_gold snapshot with the row counts]`
+![Gold tables in the lakehouse](../evidence/screenshots/lakehouse_gold_tables.png)
+
+![Row counts in the nb_gold snapshot of the 2026-12-10 run](../evidence/screenshots/nb_gold_row_counts.png)
 
 ## 6. Real-time architecture and KQL analysis
 
@@ -444,7 +448,13 @@ Both tables come from `nb_forecast` with its default `train_weather = matched` (
 - holdout and backtest metrics, plus the backtest MAPE per month as a stepped metric;
 - the feature importance plot and table, and the monthly backtest table as artifacts.
 
-It then registers the model as `gridpulse_lgbm`. Predictions go to `gold_forecast` (one row per hour and split: `backtest`, `holdout`, `live`) and monthly errors to `gold_forecast_eval`. `nb_predict`, the last activity of the daily pipeline, loads the newest registered version, writes tomorrow's 24 `live` rows and fills `actual_mw` of earlier live rows once IESO has published them, so the report tracks live accuracy day by day. `gold_forecast_eval` is written only by `nb_forecast`; the daily run does not refresh it, so its monthly errors stay those of the last training run. Locally, MLflow uses a file store (`mlruns/`, git-ignored). In Fabric the backfill created the experiment `exp_gridpulse_forecast` and the model `gridpulse_lgbm`; `nb_predict` used version 1 for the 24 live rows of 2026-11-24. Fabric autologging is switched off in `nb_forecast`, so the backtest fits do not create runs in a default experiment. `[TODO after T5.1: screenshot of the MLflow run and the registered model in Fabric]`
+It then registers the model as `gridpulse_lgbm`. Predictions go to `gold_forecast` (one row per hour and split: `backtest`, `holdout`, `live`) and monthly errors to `gold_forecast_eval`. `nb_predict`, the last activity of the daily pipeline, loads the newest registered version, writes tomorrow's 24 `live` rows and fills `actual_mw` of earlier live rows once IESO has published them, so the report tracks live accuracy day by day. `gold_forecast_eval` is written only by `nb_forecast`; the daily run does not refresh it, so its monthly errors stay those of the last training run. Locally, MLflow uses a file store (`mlruns/`, git-ignored). In Fabric the backfill created the experiment `exp_gridpulse_forecast` and the model `gridpulse_lgbm`; `nb_predict` used version 1 for the 24 live rows of 2026-11-24. Fabric autologging is switched off in `nb_forecast`, so the backtest fits do not create runs in a default experiment.
+
+![Training run in the Fabric experiment](../evidence/screenshots/mlflow_experiment_run.png)
+
+![Backtest and holdout metrics of that run](../evidence/screenshots/mlflow_run_metrics.png)
+
+![Registered model version](../evidence/screenshots/mlflow_model_version.png)
 
 ### 9.4 Limitations and monitoring needs
 
@@ -458,7 +468,7 @@ It then registers the model as `gridpulse_lgbm`. Predictions go to `gold_forecas
 
   So the weather lead costs about 0.3 to 0.4 MAPE points for a model trained on short-lead weather, and with the longer day-2 lead on every hour that model reaches 3.19 % on the holdout. Summer suffers most (backtest, July 2026: 3.50 % with short-lead weather, 4.10 % with the production lead). Training on lead-matched weather recovers most of the gap, so this is now the production setting. That choice was made by comparing both settings on the 2026 holdout, so the holdout figure of the chosen setting is a selected number; the `live` rows are the only unbiased measure. The production setting: the pipelines copy the Previous Runs data (`cp_openmeteo_prevruns`, `fe_prevruns_months`), `nb_silver` builds `silver_weather_prevruns_ontario`, and `nb_forecast` trains and evaluates on lead-matched weather by default (`train_weather = matched`; the table in 9.2). Fallback, column by column: hours without a complete Previous Runs value keep the Historical Forecast value, which means every variable before 2024-01-19 and snowfall until 2024-12-06, and the last few hours of the newest day (the daily copy stops at the data day). Without the table at all, or with `train_weather = historical`, the notebook trains on Historical Forecast weather as before and says so in its output and in `gold_forecast.weather_source`.
 
-  Reproduction check (local run of 2026-11-23): the notebook's holdout is 2.90 % on 7,417 hours. On the same 7,411 hours as the backtest script it is 2.90 %, against 2.88 % for the script's retrained model. The features of the two paths are equal to within 3.4e-13 (Spark and numpy sum the city weights in a different order), but that is enough to move early stopping from 2,998 to 2,975 rounds near the flat end of the validation curve, hence the 0.02-point difference. All of this is still a backtest: the `live` rows in `gold_forecast` will give the real figure once IESO has published the actual demand for them (the first 24 were written in Fabric on 2026-11-23, for 2026-11-24).
+  Reproduction check (local run of 2026-11-23): the notebook's holdout is 2.90 % on 7,417 hours. On the same 7,411 hours as the backtest script it is 2.90 %, against 2.88 % for the script's retrained model. The features of the two paths are equal to within 3.4e-13 (Spark and numpy sum the city weights in a different order), but that is enough to move early stopping from 2,998 to 2,975 rounds near the flat end of the validation curve, hence the 0.02-point difference. All of this is still a backtest: the `live` rows in `gold_forecast` will give the real figure once IESO has published the actual demand for them (the first 24 were written in Fabric on 2026-11-23, for 2026-11-24). On 2026-12-11, 360 live hours (15 target days between 2026-11-24 and 2026-12-09) had actual demand: MAPE 2.65 % against 5.22 % for the seasonal naive, MAE 448 MW (`docs/evidence/fabric_runs.md`). The window is short and covers one season.
 - No probabilistic output (a single median forecast).
 - Monitoring we would add in production: live MAPE against the backtest MAPE and against the naive baseline every week; feature drift with a population stability index on temperature and lagged demand (the approach used in GridCast); retraining monthly, or earlier when live skill drops below the baseline.
 - The model stays secondary to the data platform, as the brief asks: it consumes silver and writes gold like any other notebook.
@@ -589,16 +599,13 @@ Deliverable 7: `docs/resource_inventory.md` lists every planned Azure and Fabric
 
 ## Appendix A. Evidence still to collect
 
-Already in `docs/evidence/`: `azure_foundation.md` (Azure deployment, policy `-Test`, SQL load and classifications), `rbac.md` (roles as deployed), `fabric_batch.md` (Fabric items, run durations, DQ results, cloud model metrics), `idempotency.md` (two runs of the same date and the first scheduled run) and `model_metrics.md` (local model metrics).
+Already in `docs/evidence/`: `azure_foundation.md` (Azure deployment, policy `-Test`, SQL load and classifications), `rbac.md` (roles as deployed), `fabric_batch.md` (Fabric items, run durations, DQ results, cloud model metrics), `idempotency.md` (two runs of the same date and the first scheduled run), `fabric_runs.md` (run history, live accuracy and screenshots) and `model_metrics.md` (local model metrics).
 
 | Evidence | Task | Report section |
 |---|---|---|
 | Omar's 403 on Key Vault, Viewer access test on `bronze_customers` | T8.2 | 8 |
 | SQL classification screenshot | T2.2 | 3, 8 |
-| Pipeline run screenshots (Monitor hub) | T3.3, T3.4 | 5 |
 | Failure mail screenshot | T3.6 | 8 |
-| Lakehouse table list and notebook snapshot screenshots | T4.2 | 5 |
-| MLflow screenshots in Fabric; live MAPE once actual demand is published | T5.1 | 9 |
 | `docs/evidence/realtime_latency.md`, dashboard and alert screenshots | T6.4 to T6.6 | 6 |
 | Report page screenshots, PBIX | T7.2, T7.6 | 7 |
 | OneLake catalog Govern view | T8.6 | 8 |

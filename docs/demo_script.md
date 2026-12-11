@@ -125,7 +125,7 @@ WHERE run_date = (SELECT MAX(run_date) FROM silver_dq_results);
 4. In the Lakehouse explorer, open `gold_demand_daily` > View files: Parquet files plus the `_delta_log` folder, so this is a Delta table.
 5. If the run started in step 2 has finished by now (check the Monitor hub), open its `nb_gold` snapshot instead and say so.
 
-Expected from the local run: the top hour is 2026-07-14, hour-ending 17 EST, 25,646 MW, population-weighted temperature about 36 °C. `[TODO after T4.2: same check on the Fabric run]`
+Expected from the local run: the top hour is 2026-07-14, hour-ending 17 EST, 25,646 MW, population-weighted temperature about 36 °C. The Fabric lakehouse gives the same hour and value (36.4 °C, read 2026-12-11).
 
 Fallback: snapshot screenshots, or the recorded video at `[TODO after T11.2: timestamp]`.
 

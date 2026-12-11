@@ -101,9 +101,9 @@ def sql_foreach(deps: list) -> dict:
     }  # fmt: skip
 
 
-def notebook(name: str, token: str, deps: list, params: dict) -> dict:
+def notebook(name: str, token: str, deps: list, params: dict, policy: dict = NB_POLICY) -> dict:
     return {
-        "name": name, "type": "TridentNotebook", "dependsOn": deps, "policy": NB_POLICY,
+        "name": name, "type": "TridentNotebook", "dependsOn": deps, "policy": policy,
         "typeProperties": {
             "notebookId": token, "workspaceId": "{{WORKSPACE_ID}}",
             "parameters": {k: {"value": v, "type": t} for k, (v, t) in params.items()},
@@ -194,8 +194,9 @@ def daily() -> dict:
                  {"run_date": (expr(RUN), "string")}),
         notebook("nb_gold", "{{NB_GOLD_ID}}", [dep("nb_silver")],
                  {"run_date": (expr(RUN), "string")}),
+        # Retried like the copies: it rewrites only its target day's rows, so a rerun is safe.
         notebook("nb_predict", "{{NB_PREDICT_ID}}", [dep("nb_gold")],
-                 {"run_date": (expr(RUN), "string")}),
+                 {"run_date": (expr(RUN), "string")}, POLICY),
         *failure_path("nb_predict"),
     ]  # fmt: skip
     return {"properties": {
