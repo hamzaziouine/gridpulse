@@ -17,7 +17,7 @@ In both failed runs the copies, `nb_bronze`, `nb_silver` and `nb_gold` succeeded
 | 2026-12-06 | `d27431b7` | 2451, `RuntimeError: demand known only up to 2026-12-04; need 2026-12-05` (the notebook's guard: the demand for 2026-12-05 was not in the data yet) |
 | 2026-12-09 | `573f167e` | 2011, `Request user auth token failed ... Unable to connect to the remote server ... 51.116.147.34:443` (network error inside the platform) |
 
-Because of these two runs there is no live forecast for 2026-12-07 and 2026-12-10. At the time of both failures the `nb_predict` activity had `retry: 0`. On 2026-12-11 the deployed `pl_daily_ingest` and `infra/fabric/gen_pipelines.py` were set to 2 retries, 120 s apart, for `nb_predict`. A retry can recover a passing error such as the one of 2026-12-09. It would not have recovered 2026-12-06, because `nb_predict` does not copy the IESO data again.
+Because of these two runs there is no live forecast for 2026-12-07 and 2026-12-10. At the time of both failures the `nb_predict` activity had `retry: 0`. On 2026-12-11 the deployed `pl_daily_ingest` and `infra/fabric/gen_pipelines.py` were set to 2 retries, 120 s apart, for `nb_predict`. A retry can recover a passing error such as the one of 2026-12-09. It would not have recovered 2026-12-06, because `nb_predict` does not copy the IESO data again. The first scheduled run with this setting, on 2026-12-11 (run `97a8f711`, 13:15 to 13:43 UTC), succeeded.
 
 ## Live forecast accuracy
 
