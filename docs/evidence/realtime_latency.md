@@ -26,3 +26,20 @@ Baseline of 12 minutes at 10 events per second (7,200 events, 01:49:52 to 02:01:
 | 02:04:06 | 02:03 (anomaly ended 02:03:53) | 901 | 808 | 3.6 |
 
 Only site 5 was flagged in every run. The first alert row appeared 9 s after the injection started. The Activator alert mail and the Real-Time Dashboard were not built in this run.
+
+## Higher rates (2026-12-12, 60 s each)
+
+| Rate | Events sent | Delay median | Delay 95th percentile | Delay maximum |
+|---|---|---|---|---|
+| 25 events/s | 1,500 | about 1.9 s | 3.2 s | 4.2 s |
+| 50 events/s | 3,000 | about 1.5 s | 2.3 s | 3.1 s |
+
+All events arrived, with a delay under 10 s. The delays are lower than in the first test at 10 events per second because the Eventstream was already warm. Delays are the worst per-minute figures of the query output.
+
+## Real-Time Dashboard
+
+`rtd_gridpulse` (Fabric Real-Time Dashboard on `eh_gridpulse`) was created from the REST API with four tiles: Q1, Q2, Q3 and events per minute. Screenshot: `screenshots/realtime_dashboard.jpg`. With site 5 at three times its load, the Q1 tile shows site 5 at about 920 kW against 76 to 390 kW for the other sites.
+
+## Limit of Q2 found in this run
+
+The Q2 tile in the screenshot is empty although site 5 was still running at three times its load. Q2 compares the last minute with the mean and standard deviation of the previous hour, and that baseline includes the anomaly itself. After about three minutes of a sustained anomaly, and after several test anomalies within the same hour, the baseline is inflated and the z-score falls below 3 (it was 12.0, then 54.6, then 3.6 in the first test, and nothing after the third test). Q2 is therefore an alert for the start of an abnormal load, not for a long plateau. A baseline that excludes the last 15 minutes would fix it; this was not changed, because the Activator alert only needs the start.
