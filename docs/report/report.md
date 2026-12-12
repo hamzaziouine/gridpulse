@@ -47,7 +47,7 @@ Results so far:
 | Notebook run times | nb_bronze 9 s, nb_silver 26 s, nb_gold 15 s on a laptop (2 cores) | local run |
 | Notebook run times | daily run: nb_bronze 286 s, nb_silver 489 s, nb_gold 338 s, nb_predict 263 s; backfill nb_forecast 1,121 s (Spark session start included) | cloud, 2026-11-23 (`docs/evidence/fabric_batch.md`) |
 | Pipeline runs twice without duplicates (success criterion 1) | met: two runs of the same `run_date` gave identical counts in all 30 tables, and the first scheduled run (2026-11-24) added one day (+24 demand hours, 48 `live` forecast rows, no duplicate) | cloud, 2026-11-23 and 2026-11-24 (`docs/evidence/idempotency.md`) |
-| Live events visible within 10 s, anomaly flagged (criterion 3) | `[TODO after T6.4]` | Fabric |
+| Live events visible within 10 s, anomaly flagged (criterion 3) | met: 600 of 600 events visible, ingestion delay median 3.9 s, 95th percentile 6.5 s, maximum 8.0 s at 10 events per second; the injected 3x load on site 5 was flagged by Q2 9 s after the start of the injection (z 12.0, then 54.6 over a full minute) | Fabric, 2026-12-12 (`docs/evidence/realtime_latency.md`) |
 | Forecast beats seasonal-naive MAPE by at least 30 % (criterion 6) | met on history, scored with the closest archived lead to the production lead: holdout 2026 MAPE 2.90 % vs 6.84 % (skill 57.6 %), monthly backtest 2.56 % vs 6.95 % (skill 63.1 %) | local run, data to 2026-11-06 |
 | Same criterion, cloud | holdout 2026 MAPE 2.815 % vs 6.724 % over 7,819 h (skill 58.1 %), monthly backtest 2.546 % vs 6.895 % over 16,577 h (skill 63.1 %); 24 live rows written for 2026-11-24, 48 after the scheduled run of 2026-11-24 (EST days 2026-11-24 and 2026-11-25), not yet scored | cloud, data to 2026-11-22 (`docs/evidence/fabric_batch.md`) |
 | Key Vault and Azure Policy demonstrated (criterion 5) | Azure part done: secrets generated into `kv-hz2611-cdda` and read back by `load_sql.py`; an untagged resource refused with `RequestDisallowedByPolicy`. Fabric part: `nb_silver` read the salt from Key Vault in the pipeline runs started by Hamza and in the scheduled run of 2026-11-24 | Azure and cloud, 2026-11-23 and 2026-11-24, `docs/evidence/azure_foundation.md`, `docs/evidence/fabric_batch.md` |
@@ -103,8 +103,8 @@ Prior work. Part of the code comes from GridCast, an earlier personal project of
 |---|---|---|---|
 | FR1 | Load S1 to S3 every day into the Lakehouse | pipeline runs end to end twice with no duplicate rows | cloud: two runs for the same date, identical counts; first scheduled run 2026-11-24 completed (`docs/evidence/idempotency.md`) |
 | FR2 | Clean, join and aggregate into curated Delta tables with quality checks | gold refreshed by the Spark notebooks during the demo; checks stored per run | tested locally; cloud: Delta tables written in Fabric, `silver_dq_results` stored per run |
-| FR3 | Ingest live meter events and analyse them with KQL | events in the Eventhouse within 10 s; Q1 and Q2 return results; injected anomaly flagged | not verified: Eventhouse table created (0 rows), Eventstream empty, KQL written; `[TODO after T6.3, T6.4]` |
-| FR4 | Report for the business questions | at least 4 visuals, 3 KPIs, slicers; Q1 to Q4 answered | spec written; `[TODO after T7.2]` |
+| FR3 | Ingest live meter events and analyse them with KQL | events in the Eventhouse within 10 s; Q1 and Q2 return results; injected anomaly flagged | met for ingestion and Q2 (600 of 600 events, delay at most 8.0 s, injected anomaly flagged); dashboard and alert mail not built |
+| FR4 | Report for the business questions | at least 4 visuals, 3 KPIs, slicers; Q1 to Q4 answered | built: 2 pages, 8 visuals, 6 KPIs, 2 slicers; Q1 to Q3 answered, Q4 is the live query |
 | FR5 | Day-ahead forecast with tracked experiments | beats seasonal-naive MAPE by at least 30 % | met on history. Local: skill 57.6 % holdout, 63.1 % backtest. Cloud: 58.1 % holdout, 63.1 % backtest; experiment and registered model exist in Fabric |
 | FR6 | Security controls | Key Vault and Azure Policy demonstrated live | Key Vault + Policy done in Azure on 2026-11-23 (`docs/evidence/azure_foundation.md`); Fabric secret read done in pipeline runs started by Hamza on 2026-11-23 and in the scheduled run of 2026-11-24 (`docs/evidence/fabric_batch.md`) |
 | FR7 | Cost control and cleanup | all resources deleted or paused after the demo, listed in the inventory | scripted (`cleanup.ps1`), `docs/resource_inventory.md` |
@@ -371,7 +371,7 @@ Q3, bonus: top 5 sites by average load over the last 15 minutes (`q3_top5.kql`).
 
 ### 6.4 Results
 
-Status (2026-11-23): not verified. The Eventhouse `eh_gridpulse` and the table `meter_readings` with its mapping exist, with 0 rows; the Eventstream `es_meters` has no source or destination yet; no event has been sent and no KQL query has run on stream data. `[TODO after T6.3: count of meter_readings over 1 minute at 10 events/s, expected about 600]` `[TODO after T6.4: ingestion delay ingestion_time() - ts at 10, 25 and 50 events/s on FTL4, in docs/evidence/realtime_latency.md]` `[TODO after T6.5: dashboard screenshot]` `[TODO after T6.6: Q2 result with the injected anomaly and the alert mail, with the delay from injection to mail]`
+Status (2026-12-12): verified for ingestion and Q2. The Eventstream `es_meters` was wired by the Fabric REST API (custom endpoint, default stream, Eventhouse destination `meter_readings`). At 10 events per second, 600 of 600 events arrived with a median delay of 3.9 s, a 95th percentile of 6.5 s and a maximum of 8.0 s. After a 12-minute baseline, a 3x load on site 5 for 120 s was flagged by Q2 in every run, 9 s after the injection began (z 12.0 in the first, partial minute, 54.6 in the first full minute). Details in `docs/evidence/realtime_latency.md`. `[TODO after T6.5: dashboard screenshot]` `[TODO after T6.6: Activator alert mail and the delay from injection to mail]` Rates of 25 and 50 events per second were not tested.
 
 ## 7. Power BI model, KPIs and insights
 
@@ -390,7 +390,7 @@ Figures from the local gold tables, to check against the Fabric report before Om
 - Temperature sensitivity per year (2019 to 2026): about 570 to 730 MW per °C above 20 °C on the cooling side, about 160 to 200 MW per °C below 15 °C on the heating side. Per degree, heat costs the grid three to four times more than cold.
 - Annual energy: 132.2 TWh in 2020, 145.6 TWh in 2025, about 10 % more over five years; 2025 was 3.7 % above 2024. Yearly peak: 21,791 MW in 2019, 24,862 MW in 2025, 25,646 MW in 2026 so far.
 
-`[TODO after T7.2: screenshots of each page, and Omar's interpretation of Q1 to Q3, five lines each]` `[TODO after T7.6: Fabric report link and PBIX file in powerbi/]`
+Built on 2026-12-12 from the specification: the Direct Lake model `sm_gridpulse` (14 tables, 9 relationships, 41 measures) and the report `rpt_gridpulse` with two pages, created through the Fabric REST API. Page 1 "Peaks and trends" has 3 KPIs (peak load 26K MW, average daily energy 379.2 GWh, load factor 61.6 %), year and season slicers, two line charts, a column chart and a table of the ten highest hours (first: 2026-07-14, hour-ending 17, 25,646 MW). Page 2 "Forecast vs actual" (holdout) shows MAPE 2.82 %, seasonal naive 6.72 %, skill 58.1 % against the 30 % target. Screenshots: `docs/evidence/screenshots/powerbi_peaks_page.jpg` and `powerbi_forecast_page.jpg`. `[TODO: Omar's interpretation of Q1 to Q3, five lines each]` `[TODO T7.6: PBIX file in powerbi/]`
 
 ## 8. Security and governance
 
